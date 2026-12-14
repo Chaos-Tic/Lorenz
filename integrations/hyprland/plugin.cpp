@@ -10,7 +10,6 @@
 #include <src/state/MonitorState.hpp>
 #include <linux/input-event-codes.h>
 #include <algorithm>
-#include <chrono>
 #include <cerrno>
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -39,8 +38,6 @@ std::string wheelMode;
 pid_t wheelPid = -1;
 bool wheelPending = false;
 Vector2D wheelAnchor;
-PHLWINDOWREF wheelWindow;
-std::chrono::steady_clock::time_point positionAt;
 
 using StartDrag = void (*)(CWLDataDeviceProtocol*, WP<CWLDataSourceResource>, SP<CWLSurfaceResource>, SP<CWLSurfaceResource>);
 
@@ -144,27 +141,20 @@ void launchWheel(const std::vector<std::string>& paths) {
 void onWindow(PHLWINDOW window) {
     if (!wheelPending || !window || window->backend().pid() != wheelPid || window->metadata().appID() != "lorenz-desktop") return;
     wheelPending = false;
-    wheelWindow = window;
-    positionAt = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
+    auto target = window->windowTarget();
+    if (!target) return;
+    const auto box = target->position();
+    if (box.w <= 0 || box.h <= 0) return;
+    double x = wheelAnchor.x - box.w / 2, y = wheelAnchor.y - box.h / 2;
+    if (auto monitor = State::monitorState()->query().vec(wheelAnchor).run()) {
+        x = std::clamp(x, monitor->m_position.x, std::max(monitor->m_position.x, monitor->m_position.x + monitor->m_size.x - box.w));
+        y = std::clamp(y, monitor->m_position.y, std::max(monitor->m_position.y, monitor->m_position.y + monitor->m_size.y - box.h));
+    }
+    target->setPositionGlobal(CBox(x, y, box.w, box.h));
 }
 
 void onTick() {
     if (wheelPid > 0 && waitpid(wheelPid, nullptr, WNOHANG) == wheelPid) { wheelPid = -1; wheelPending = false; }
-    if (wheelWindow && std::chrono::steady_clock::now() >= positionAt) {
-        auto window = wheelWindow.lock();
-        wheelWindow.reset();
-        if (!window) return;
-        auto target = window->windowTarget();
-        if (!target) return;
-        const auto box = target->position();
-        if (box.w <= 0 || box.h <= 0) return;
-        double x = wheelAnchor.x - box.w / 2, y = wheelAnchor.y - box.h / 2;
-        if (auto monitor = State::monitorState()->query().vec(wheelAnchor).run()) {
-            x = std::clamp(x, monitor->m_position.x, std::max(monitor->m_position.x, monitor->m_position.x + monitor->m_size.x - box.w));
-            y = std::clamp(y, monitor->m_position.y, std::max(monitor->m_position.y, monitor->m_position.y + monitor->m_size.y - box.h));
-        }
-        target->setPositionGlobal(CBox(x, y, box.w, box.h));
-    }
 }
 
 int onRead(int, uint32_t, void*) {
@@ -234,6 +224,5 @@ extern "C" EXPORT void PLUGIN_EXIT() {
     windowListener.reset();
     clearRead();
     dragSource.reset();
-    wheelWindow.reset();
     if (handle && dragHook) HyprlandAPI::removeFunctionHook(handle, dragHook);
 }
