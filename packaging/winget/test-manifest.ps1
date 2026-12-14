@@ -19,7 +19,15 @@ function Invoke-Winget([int]$Seconds, [string[]]$Arguments) {
     $process = Start-Process winget -ArgumentList $Arguments -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError "$log.err"
     $null = $process.Handle   # keeps ExitCode readable after the exit
     $finished = $process.WaitForExit($Seconds * 1000)
-    if (-not $finished) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+    if (-not $finished) {
+        # What is it waiting for: the programs it started, and the installer's own log.
+        Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'lorenz|setup|\.tmp$|winget|WindowsPackageManager|AppInstaller' } |
+            ForEach-Object { Write-Host "running: $($_.ProcessId) <- $($_.ParentProcessId) $($_.Name) $($_.CommandLine)" }
+        $logs = "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutDir", "$env:TEMP\WinGet"
+        Get-ChildItem $logs -Recurse -Filter *.log -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 2 |
+            ForEach-Object { Write-Host "--- $($_.FullName)"; Get-Content $_.FullName -Tail 40 | Write-Host }
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    }
     Get-Content $log, "$log.err" -ErrorAction SilentlyContinue | Where-Object { $_ -match '\S' -and $_ -notmatch '^[\s\-\\|/█▒]+$' } | Write-Host
     if (-not $finished) { throw "winget $($Arguments[0]) was still running after $Seconds seconds" }
     if ($process.ExitCode -ne 0) { throw "winget $($Arguments[0]) failed with exit code $($process.ExitCode)" }
@@ -53,7 +61,7 @@ if ([version]($winget -replace '^v|-.*$') -lt [version]"$($schema.Major).$($sche
 
 Invoke-Winget 120 'validate', '--manifest', $manifests, '--disable-interactivity'
 Invoke-Winget 120 'settings', '--enable', 'LocalManifestFiles'
-Invoke-Winget 300 'install', '--manifest', $manifests, '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity'
+Invoke-Winget 180 'install', '--manifest', $manifests, '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity'
 $program = Join-Path $env:LOCALAPPDATA 'Programs\Lorenz\lorenz.exe'
 if (-not (Test-Path $program)) { throw "winget install left no $program" }
 $installed = (& $program --version) -join ' '
