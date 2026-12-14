@@ -91,7 +91,7 @@ sample that reproduces the issue over uploading an original private document.
 
 ## No wheel opens during dragging
 
-The global gesture on Linux needs the KWin 6 Wayland integration, not merely the
+The global gesture on Linux needs the KWin or Hyprland Wayland plugin, not merely the
 standalone app. Start dragging first, then **tap** the key while still holding the
 mouse button: a key held before the drag starts is deliberately ignored. Check the
 keys in **Settings** (a wheel can be set to *Off*). No wheel is expected for
@@ -102,5 +102,8 @@ upgrade requires a matching rebuild. On Arch Linux, the installed Pacman hook
 rebuilds the extension automatically when `kwin` updates; on any distribution, you
 can also click **Enable KWin drag gesture** in **Diagnostics** (or the tray menu), or
 run `/usr/share/lorenz/scripts/install-kwin.sh`.
+On Hyprland 0.57+, run `./scripts/install-hyprland.sh` from the source tree,
+add the printed `hl.plugin.load` line to your Lua config, and rebuild after a
+Hyprland update. Check `hyprctl plugin list` to confirm that Lorenz is loaded.
 Opening the application menu entry shows a tray companion, not the old batch window.
 The batch manager remains available from its tray menu.

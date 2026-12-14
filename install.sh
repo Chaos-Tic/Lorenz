@@ -21,6 +21,8 @@ Without options, the installer asks before each optional step.
       --no-office       Skip LibreOffice
       --kwin            Install the KDE Plasma drag gesture (KWin extension)
       --no-kwin         Skip the KDE Plasma drag gesture
+      --hyprland        Install the Hyprland drag gesture
+      --no-hyprland     Skip the Hyprland drag gesture
       --autostart       Start the Lorenz companion at login
       --no-autostart    Do not start Lorenz at login
   -h, --help            Show this help
@@ -29,7 +31,7 @@ Remove Lorenz later with ./uninstall.sh.
 EOF
 }
 
-assume_yes=false deps=ask engines=ask office=ask kwin=ask autostart=ask
+assume_yes=false deps=ask engines=ask office=ask kwin=ask hyprland=ask autostart=ask
 while (($#)); do
     case "$1" in
         -y|--yes) assume_yes=true ;;
@@ -40,6 +42,8 @@ while (($#)); do
         --no-office) office=no ;;
         --kwin) kwin=yes ;;
         --no-kwin) kwin=no ;;
+        --hyprland) hyprland=yes ;;
+        --no-hyprland) hyprland=no ;;
         --autostart) autostart=yes ;;
         --no-autostart) autostart=no ;;
         -h|--help) usage; exit 0 ;;
@@ -244,8 +248,13 @@ if [[ ${XDG_CURRENT_DESKTOP:-} == *KDE* && $kwin_version == 6.* ]]; then
     fi
 elif [[ ${XDG_CURRENT_DESKTOP:-} == *KDE* ]]; then
     warn "The drag gesture needs KWin 6 (found ${kwin_version:-none}). Other features work."
+elif [[ ${XDG_CURRENT_DESKTOP:-} == *Hyprland* ]] && [[ ${XDG_SESSION_TYPE:-} == wayland ]]; then
+    note "Hyprland: drag a file, then tap Shift, Ctrl or Alt."
+    if ask "$hyprland" "Install the Hyprland plugin for the drag gesture?" y; then
+        ./scripts/install-hyprland.sh && gesture=true
+    fi
 else
-    note "The global drag gesture is available on KDE Plasma (KWin 6, Wayland) only."
+    note "The global drag gesture is available on KDE Plasma and Hyprland Wayland sessions."
     note "Here, use the file manager context menu (Lorenz → Convert, Tools, Actions),"
     note "or bind a shortcut to: lorenz pick FILE --menu fuzzel|wofi|rofi"
 fi
