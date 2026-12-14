@@ -15,17 +15,24 @@ else
 fi
 source_dir="$build_root/kwin-source-$version"
 mkdir -p "$source_dir"
-if [[ -f /usr/include/kwin/wayland/abstract_data_source.h ]]; then
-    source_dir=/usr/include/kwin/wayland
-elif [[ ! -s "$source_dir/abstract_data_source.h" ]]; then
-    series="${version%.*}.0"
+# Development packages do not all ship these private headers (Debian 13 lacks
+# both). Missing ones come from the matching KWin release tag.
+fetch() {
+    local name=$1 series="${version%.*}.0"
+    [[ -f "/usr/include/kwin/wayland/$name" || -s "$source_dir/$name" ]] && return 0
     curl --fail --silent --show-error --location \
-      "https://invent.kde.org/plasma/kwin/-/raw/v$version/src/wayland/abstract_data_source.h" \
-      -o "$source_dir/abstract_data_source.h" || \
+      "https://invent.kde.org/plasma/kwin/-/raw/v$version/src/wayland/$name" \
+      -o "$source_dir/$name" || \
     curl --fail --silent --show-error --location \
-      "https://invent.kde.org/plasma/kwin/-/raw/v$series/src/wayland/abstract_data_source.h" \
-      -o "$source_dir/abstract_data_source.h"
-fi
+      "https://invent.kde.org/plasma/kwin/-/raw/v$series/src/wayland/$name" \
+      -o "$source_dir/$name" || { rm -f "$source_dir/$name"; return 1; }
+}
+fetch abstract_data_source.h
+# Only the releases whose data device header includes it have this one.
+if grep -qs abstract_drop_handler.h /usr/include/kwin/wayland/datadevice.h; then fetch abstract_drop_handler.h; fi
+# LORENZ_KWIN_EXTRA_INCLUDE adds a directory, for instance the distribution's
+# own KWin sources when its package carries patches (used by the isolated test).
+include="$source_dir${LORENZ_KWIN_EXTRA_INCLUDE:+;$LORENZ_KWIN_EXTRA_INCLUDE}"
 cmake -S "$root/integrations/kwin" -B "$build_root/kwin" -DCMAKE_BUILD_TYPE=Release \
-  -DKWIN_SOURCE_INCLUDE="$source_dir" -DLORENZ_BUILD_ISOLATED_TEST_DRIVER=OFF
+  -DKWIN_SOURCE_INCLUDE="$include" -DLORENZ_BUILD_ISOLATED_TEST_DRIVER=OFF
 cmake --build "$build_root/kwin" --parallel 2

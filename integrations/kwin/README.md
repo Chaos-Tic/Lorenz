@@ -12,6 +12,9 @@ wheel key switches wheels in place. The batch window is optional.
 - Implemented and locally tested with KWin **6.8.0** and **6.8.1**, Wayland pointer
   drags, and local `text/uri-list` files. The build script accepts the KWin 6 release
   series.
+- KWin **6.3.6** (Debian 13): the extension builds, and the isolated test below
+  passes in a clean container (2026-12-14). It has not been checked on a real
+  Plasma 6.3 session yet. KWin 6.4 to 6.7 are untested.
 - XWayland source apps, touch/tablet drags, GNOME and other compositors are not
   validated or implemented by this extension. Windows has its own gesture in the
   tray companion (`desktop/windowsgesture.h`).

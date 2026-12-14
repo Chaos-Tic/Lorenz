@@ -27,12 +27,14 @@ interaction. Each row is redone before a release (see
 | --- | --- | --- |
 | KDE Plasma 6.8, Wayland (Arch, real machine) | KWin extension builds and loads | 2026-10-19 |
 | KDE Plasma (nested KWin, `scripts/test-kwin-isolated.sh`, run by hand) | drag gesture opens the wheel | not yet dated |
-| KWin extension (CI, Arch) | builds against the current KWin | each CI run |
+| KWin extension (CI, Arch and Debian stable) | builds against the distribution's KWin | each CI run |
+| KWin 6.3.6 (Debian 13 container, nested KWin, `scripts/test-kwin-isolated.sh`) | drag gesture opens the wheels, conversions run | 2026-12-14 |
 | Windows 10, Windows 11 (real machines) | not yet dated | — |
 | GNOME, Cinnamon, XFCE, Hyprland, Sway (real sessions) | not yet dated | — |
 
 ## Not verified
 
 - The drag gesture end to end on a real Plasma session after 1.0.0.
+- The drag gesture on a real Plasma 6.3 session (Debian 13), and KWin 6.4 to 6.7.
 - Windows SmartScreen behaviour on a fresh Windows 10/11 machine.
 - Performance and memory use on large files (no reproducible measurement yet).

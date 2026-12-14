@@ -53,6 +53,10 @@ Alt/Shift switching, a held Ctrl ignored, Escape and center cancellation, and pl
 reload. See the [integration guide](../integrations/kwin/README.md). Set
 `LORENZ_TEST_TRACE=1` to trace each step.
 
+On Debian 13 the test driver needs headers that only Debian's patched KWin sources
+contain: fetch them with `apt-get source kwin` and point
+`LORENZ_KWIN_EXTRA_INCLUDE` at their `src` directory.
+
 ## Installer
 
 `scripts/test-install-container.sh IMAGE` copies the source tree into a clean

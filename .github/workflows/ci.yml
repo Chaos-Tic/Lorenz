@@ -421,8 +421,20 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.full != 'false') }}
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Arch follows the current KWin; Debian stable keeps an older series (6.3 on Debian 13).
+        image: ['archlinux:latest', 'debian:stable']
+    container: ${{ matrix.image }}
     steps:
-      - run: pacman -Syu --noconfirm --needed base-devel cmake git curl kwin extra-cmake-modules vulkan-headers
+      - name: Install KWin build files
+        run: |
+          if command -v pacman >/dev/null; then
+            pacman -Syu --noconfirm --needed base-devel cmake git curl kwin extra-cmake-modules vulkan-headers
+          else
+            apt-get update
+            apt-get install -y --no-install-recommends build-essential cmake git curl ca-certificates kwin-dev extra-cmake-modules libvulkan-dev
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: ./scripts/build-kwin.sh

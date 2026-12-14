@@ -6,6 +6,11 @@
 #include <wayland/seat.h>
 #include <abstract_data_source.h>
 #include <main.h>
+// KWin 6.3 reaches the scene through the compositor. The plain name would find
+// the Wayland protocol header of the same name first.
+#if __has_include(<kwin/compositor.h>)
+#include <kwin/compositor.h>
+#endif
 #include <scene/workspacescene.h>
 #include <scene/item.h>
 #include <utils/filedescriptor.h>
@@ -48,6 +53,20 @@ QVector<WheelKey> wheelKeys() {
     return keys;
 }
 const QStringList kinds{"convert","tools","actions"};
+}
+namespace KWin { class Compositor; class WorkspaceScene; }
+namespace {
+// KWin's internal API differs between releases. These helpers pick whichever
+// form the installed headers offer; the other branch is never compiled.
+template<class Source> void requestUris(Source *source,int fd) {
+    if constexpr (requires { source->requestData(QString(),KWin::FileDescriptor(fd)); })
+        source->requestData("text/uri-list",KWin::FileDescriptor(fd));
+    else source->requestData("text/uri-list",fd); // KWin 6.3 takes the descriptor and closes it.
+}
+template<class App,class Compositor=KWin::Compositor> KWin::WorkspaceScene *workspaceScene(App *app) {
+    if constexpr (requires { app->scene(); }) return app->scene();
+    else return Compositor::self()->scene(); // KWin 6.3
+}
 // KWin paints the dragged file's icon above every window, so it would cover
 // the lower sectors. Find it by class name: the type is not exported.
 KWin::Item *dragIconItem(KWin::Item *item) {
@@ -178,7 +197,7 @@ private:
         seat->setDragTarget(nullptr,nullptr,pos,QMatrix4x4());
         readFd=pipeFd[0]; reader=new QSocketNotifier(readFd,QSocketNotifier::Read,this);
         connect(reader,&QSocketNotifier::activated,this,[this]{ readUris(); });
-        candidate->requestData("text/uri-list",KWin::FileDescriptor(pipeFd[1]));
+        requestUris(candidate,pipeFd[1]);
         deadline.start();
     }
     // Another wheel key while open: same files, new items, same position.
@@ -232,7 +251,7 @@ private:
     }
     void query() { deadline.start(); probe.start(executable("lorenz"),QStringList{"menu",kinds[mode],"--json","--"}+files); }
     void hideDragIcon() {
-        auto *scene=KWin::kwinApp()->scene(); if (!scene) return;
+        auto *scene=workspaceScene(KWin::kwinApp()); if (!scene) return;
         auto *icon=dragIconItem(scene->overlayItem()); if (!icon) icon=dragIconItem(scene->containerItem());
         if (icon) { icon->setVisible(false); hiddenIcon=icon; }
     }
