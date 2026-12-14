@@ -263,6 +263,7 @@ Uninstalling never touches your files.
 | Desktop | How to open the wheels |
 | --- | --- |
 | KDE Plasma 6.8, Wayland | Drag a file and tap Shift / Ctrl / Alt anywhere |
+| KDE Plasma 6.3, Wayland (Debian 13) | Same gesture; passes the automated test, not yet verified on a real session |
 | Hyprland 0.57, Wayland (experimental plugin) | Drag a local file and tap Shift / Ctrl / Alt |
 | KDE (other versions), GNOME, Cinnamon | Right-click → **Lorenz** (Dolphin, Nautilus scripts, Nemo) |
 | XFCE (Thunar) | Add a custom action: `lorenz-desktop --wheel convert %F` |
@@ -411,7 +412,7 @@ ctest --test-dir build                           # wheel geometry, modes and key
 ```
 
 CI builds and tests the core on Linux and Windows, the Qt desktop on both, the core
-on Debian stable/testing, Arch and Fedora stable/rawhide, the KWin extension on Arch,
+on Debian stable/testing, Arch and Fedora stable/rawhide, the KWin extension on Arch and Debian stable,
 and runs the installer in clean Debian, Ubuntu, Fedora and Arch containers.
 
 ## Documentation

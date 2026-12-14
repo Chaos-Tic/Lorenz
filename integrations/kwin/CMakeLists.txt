@@ -3,10 +3,13 @@ project(LorenzKWin LANGUAGES CXX)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_CXX_STANDARD 23)
 find_package(Qt6 REQUIRED COMPONENTS Widgets DBus Quick)
+# KWin's package file looks for epoxy through a find module that ECM provides.
+find_package(ECM REQUIRED NO_MODULE)
+list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 find_package(KWin CONFIG REQUIRED)
-# Some distributions omit this private header from the KWin development package.
-# Supply the matching KWin source directory; never mix compositor versions.
-set(KWIN_SOURCE_INCLUDE "" CACHE PATH "Directory containing the matching abstract_data_source.h")
+# Some distributions omit private headers from the KWin development package.
+# Supply directories holding the matching ones; never mix compositor versions.
+set(KWIN_SOURCE_INCLUDE "" CACHE STRING "Directories containing the matching private KWin headers")
 # Qt may retain unloaded plugin libraries until the compositor exits. Give each
 # source revision a distinct identity and installed path for live upgrades.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS plugin.cpp ../../desktop/radialwheel.h metadata.json)
@@ -29,6 +32,7 @@ install(TARGETS lorenz DESTINATION lib/qt6/plugins/kwin/plugins)
 option(LORENZ_BUILD_ISOLATED_TEST_DRIVER "Build the test-only input module (never install)" OFF)
 if(LORENZ_BUILD_ISOLATED_TEST_DRIVER)
     add_library(lorenz-testinput MODULE ../../tests/kwin_input.cpp)
+    target_include_directories(lorenz-testinput PRIVATE ${KWIN_SOURCE_INCLUDE})
     target_link_libraries(lorenz-testinput PRIVATE KWin::kwin Qt6::Widgets Qt6::DBus)
     set_target_properties(lorenz-testinput PROPERTIES PREFIX "")
 endif()
