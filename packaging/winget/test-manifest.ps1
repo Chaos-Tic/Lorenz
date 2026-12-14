@@ -1,10 +1,12 @@
 # Checks the winget manifests of a published release the way winget-pkgs does,
 # before they are submitted: writes them from the templates (manifest.py),
 # runs `winget validate` on them, then installs and removes Lorenz with
-# `winget install --manifest`. Needs winget, Python and administrator rights
-# (local manifests are an administrator setting); run from the repository root:
+# `winget install --manifest`. Needs Python, administrator rights (local
+# manifests are an administrator setting) and a winget at least as recent as
+# the manifest schema: an older one cannot check it. -UpdateWinget installs
+# the latest winget first (CI runners ship an old one). From the repository root:
 #   pwsh packaging\winget\test-manifest.ps1 1.2.5
-param([Parameter(Mandatory)][string]$Version)
+param([Parameter(Mandatory)][string]$Version, [switch]$UpdateWinget)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 function Assert-Exit([string]$What) {
@@ -24,8 +26,17 @@ $manifests = Join-Path $work 'manifests'
 python packaging\winget\manifest.py render --version $Version --sha256 $sha256 --out $manifests
 Assert-Exit 'manifest.py render'
 
-winget --version
+if ($UpdateWinget) {
+    Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser -Repository PSGallery
+    Repair-WinGetPackageManager -Latest -Force
+}
+$schema = [version]((Select-String -Path packaging\winget\manifest.py -Pattern '^SCHEMA = "(.+)"$').Matches[0].Groups[1].Value)
+$winget = (winget --version) -join ''
 Assert-Exit 'winget'
+Write-Host "winget $winget, manifest schema $schema"
+if ([version]($winget -replace '^v|-.*$') -lt [version]"$($schema.Major).$($schema.Minor)") {
+    throw "winget $winget is older than the manifest schema $schema"
+}
 winget validate --manifest $manifests --disable-interactivity
 Assert-Exit 'winget validate'
 

@@ -407,7 +407,7 @@ jobs:
         run: |
           $latest = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name
           if ($LASTEXITCODE) { throw 'cannot read the latest release' }
-          ./packaging/winget/test-manifest.ps1 $latest.TrimStart('v')
+          ./packaging/winget/test-manifest.ps1 $latest.TrimStart('v') -UpdateWinget
   winget-release:
     needs: release
     runs-on: windows-latest
@@ -416,7 +416,7 @@ jobs:
       - env:
           TAG: ${{ github.ref_name }}
         shell: pwsh
-        run: ./packaging/winget/test-manifest.ps1 $env:TAG.TrimStart('v')
+        run: ./packaging/winget/test-manifest.ps1 $env:TAG.TrimStart('v') -UpdateWinget
   winget:
     needs: [winget-manifest, winget-release]
     runs-on: ubuntu-latest
