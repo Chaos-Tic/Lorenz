@@ -72,22 +72,19 @@ written by `linux/vendor.sh` in CI.
   refreshes every hour.
 - winget (`ChaosTic.Lorenz`, in `microsoft/winget-pkgs`): `winget/` holds the
   three manifests as templates, in the form the winget-pkgs moderators last
-  accepted. For each release, `winget/manifest.py render` fills in the
-  version, the checksum of the published installer, and the date and notes of
-  the version's `CHANGELOG.md` entry, then checks the result: the manifest
-  schemas published by Microsoft, plus the points a moderator or the
-  validation sent back before (latest schema version in the comment and in
-  `ManifestVersion`, links of the same version, no `DisplayVersion` equal to
-  the version, no Visual C++ runtime dependency, a privacy link to a heading
-  that exists). `winget/test-manifest.ps1` then runs `winget validate`
-  on a Windows runner. Only
-  after both does the release job `winget` run `winget/submit.sh`, which
-  opens the pull request from the fork of the account that owns the secret
-  `WINGET_TOKEN`, as a single commit. Volunteers review it; a merged version
-  reaches `winget upgrade` some hours later. When winget-pkgs moves to a newer
-  manifest schema, `submit.sh` prints a warning: raise `SCHEMA` in
-  `manifest.py`. A change to the installer that winget must know about (scope,
-  switches, install location) is a change to the templates.
+  accepted. The release job `winget` calls the workflow of
+  [Chaos-Tic/winget-release](https://github.com/Chaos-Tic/winget-release),
+  shared by the Chaos-Tic projects: it fills in the version, the checksum of
+  the published installer, and the date and notes of the version's
+  `CHANGELOG.md` entry, checks the result against the manifest schemas and the
+  points a moderator or the validation sent back before, runs
+  `winget validate` on a Windows runner, and only then opens the pull request
+  from the fork of the account that owns the secret `WINGET_TOKEN`, as a
+  single commit. `winget-manifest` runs the same checks on pull requests.
+  Volunteers review the pull request; a merged version reaches
+  `winget upgrade` some hours later. A change to the installer that winget
+  must know about (scope, switches, install location) is a change to the
+  templates.
 
 A release (`v*` tag) therefore reaches Fedora, Ubuntu and Arch within the
 hour of its build, and Debian within the next hour; winget follows once its
