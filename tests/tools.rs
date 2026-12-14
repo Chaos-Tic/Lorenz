@@ -30,8 +30,8 @@ fn magick(args: &[&str], output: &Path) {
 }
 fn image_size(path: &Path) -> String {
     let out = Command::new(engine("magick").unwrap())
-        .args(["identify", "-format", "%wx%h"])
         .arg(path)
+        .args(["-format", "%wx%h", "info:"])
         .output()
         .unwrap();
     String::from_utf8(out.stdout).unwrap()
