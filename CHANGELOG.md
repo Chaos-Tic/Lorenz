@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.5 — 2026-12-14
+
+- Maintenance release: the libraries Lorenz is built with are updated
+  (anyhow 1.0.105, clap 4.6.10, serde 1.0.230, serde_json 1.0.157, toml 1.2.3).
+  Nothing changes in how Lorenz behaves.
+
 ## 1.2.4 — 2026-11-10
 
 - Windows: the installer ships the Visual C++ runtime next to Lorenz, so it

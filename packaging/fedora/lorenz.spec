@@ -4,7 +4,7 @@
 %bcond vendor 1
 
 Name:           lorenz
-Version:        1.2.4
+Version:        1.2.5
 Release:        1%{?dist}
 Summary:        Local file conversion with radial wheels
 
@@ -97,6 +97,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/lorenz.desktop
 %{_datadir}/nemo/actions/lorenz-*.nemo_action
 
 %changelog
+* Mon Dec 14 2026 Chaos-Tic <58691435+Chaos-Tic@users.noreply.github.com> - 1.2.5-1
+- Update the Rust dependencies
+
 * Tue Nov 10 2026 Chaos-Tic <58691435+Chaos-Tic@users.noreply.github.com> - 1.2.4-1
 - Ship the Visual C++ runtime in the Windows installer
 
