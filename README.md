@@ -169,7 +169,7 @@ The installer detects your distribution, builds Lorenz from source, and installs
 | Install conversion engines? | Yes | FFmpeg, ImageMagick, Pandoc, Poppler, qpdf, Ghostscript, libarchive, clipboard tools. Unavailable packages are skipped, not fatal. |
 | Install LibreOffice? | No | Adds Word/ODT → PDF, PowerPoint and spreadsheet routes (large download). |
 | Install the KWin extension? | Yes, on KDE Plasma 6.8 | Builds the drag gesture against your KWin version and loads it without restarting the session (asks for your password). |
-| Install the Hyprland plugin? | Yes, on Hyprland 0.57+ | Builds the drag gesture against your Hyprland headers and loads it into this session. Add the printed Lua line to load it at login. |
+| Install the Hyprland plugin? | Yes, on Hyprland 0.57+ | Builds the drag gesture against your Hyprland headers and loads it into this session. Add the printed Lua rules for a bare wheel at login. |
 | **Start Lorenz when you log in?** | Yes | Adds the tray companion to your session's autostart. Answer *No* to start it only from the application menu. |
 
 You can change the startup choice and the keys later from the tray icon → **Settings…**,

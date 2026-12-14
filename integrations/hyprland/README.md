@@ -19,18 +19,28 @@ Build and load against the Hyprland headers installed on your machine:
 ```
 
 This installs the module for the current user and loads it into the current
-Hyprland session. To load it at login, add this line to your Hyprland Lua config:
+Hyprland session. To make the wheel a bare overlay and load it at login, add
+these lines to your Hyprland Lua config:
 
 ```lua
+hl.window_rule({
+    match = { class = "^lorenz-desktop$", title = "^Lorenz wheel$" },
+    decorate = false, border_size = 0, no_shadow = true, no_anim = true,
+    ["hyprbars:no_bar"] = true,
+})
 hl.plugin.load(os.getenv("HOME") .. "/.local/lib/lorenz/lorenz-hyprland.so")
 ```
+
+The rule removes Hyprland's frame and Omarchy's optional floating-window
+titlebar only from the wheel. The tray companion and batch manager keep their
+usual window decorations.
 
 If your distribution includes `hyprpm`, the repository also has a
 `hyprpm.toml` manifest. The plugin uses Hyprland's internal drag API, so rebuild
 it after every Hyprland update. An incompatible drag API causes loading to
 fail rather than silently intercepting another function.
 
-Remove it with `./scripts/uninstall-hyprland.sh`, then remove the Lua line.
+Remove it with `./scripts/uninstall-hyprland.sh`, then remove the Lua lines.
 
 The implementation was verified in a nested Hyprland 0.57.2 session with a
 real Wayland URI drag, a virtual pointer and a Shift key press. The source

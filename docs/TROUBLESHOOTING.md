@@ -103,7 +103,7 @@ rebuilds the extension automatically when `kwin` updates; on any distribution, y
 can also click **Enable KWin drag gesture** in **Diagnostics** (or the tray menu), or
 run `/usr/share/lorenz/scripts/install-kwin.sh`.
 On Hyprland 0.57+, run `./scripts/install-hyprland.sh` from the source tree,
-add the printed `hl.plugin.load` line to your Lua config, and rebuild after a
+add the printed window rule and `hl.plugin.load` line to your Lua config, and rebuild after a
 Hyprland update. Check `hyprctl plugin list` to confirm that Lorenz is loaded.
 Opening the application menu entry shows a tray companion, not the old batch window.
 The batch manager remains available from its tray menu.

@@ -7,4 +7,4 @@ if [[ -f $plugin ]]; then
     fi
     rm -- "$plugin"
 fi
-printf 'Hyprland plugin removed. Remove its hl.plugin.load line from your config if present.\n'
+printf 'Hyprland plugin removed. Remove its window rule and hl.plugin.load line from your config if present.\n'

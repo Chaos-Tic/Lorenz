@@ -21,5 +21,13 @@ if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
     hyprctl plugin load "$dest"
 fi
 printf 'Installed: %s\n' "$dest"
-printf 'For future sessions, add this line to your Hyprland Lua config:\n  hl.plugin.load(os.getenv("HOME") .. "/.local/lib/lorenz/lorenz-hyprland.so")\n'
+cat <<'EOF'
+For future sessions, add these lines to your Hyprland Lua config:
+  hl.window_rule({
+    match = { class = "^lorenz-desktop$", title = "^Lorenz wheel$" },
+    decorate = false, border_size = 0, no_shadow = true, no_anim = true,
+    ["hyprbars:no_bar"] = true,
+  })
+  hl.plugin.load(os.getenv("HOME") .. "/.local/lib/lorenz/lorenz-hyprland.so")
+EOF
 printf 'Rebuild this plugin after every Hyprland update.\n'
