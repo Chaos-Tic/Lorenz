@@ -25,14 +25,15 @@ these lines to your Hyprland Lua config:
 ```lua
 hl.window_rule({
     match = { class = "^lorenz-desktop$", title = "^Lorenz wheel$" },
-    decorate = false, border_size = 0, no_shadow = true, no_anim = true,
+    decorate = false, border_size = 0, no_shadow = true, no_blur = true, no_anim = true,
     ["hyprbars:no_bar"] = true,
 })
 hl.plugin.load(os.getenv("HOME") .. "/.local/lib/lorenz/lorenz-hyprland.so")
 ```
 
-The rule removes Hyprland's frame and Omarchy's optional floating-window
-titlebar only from the wheel. The tray companion and batch manager keep their
+The rule removes Hyprland's frame and blur across the transparent window
+rectangle, plus Omarchy's optional floating-window titlebar. It applies only
+to the wheel. The tray companion and batch manager keep their
 usual window decorations.
 
 If your distribution includes `hyprpm`, the repository also has a

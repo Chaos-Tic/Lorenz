@@ -25,7 +25,7 @@ cat <<'EOF'
 For future sessions, add these lines to your Hyprland Lua config:
   hl.window_rule({
     match = { class = "^lorenz-desktop$", title = "^Lorenz wheel$" },
-    decorate = false, border_size = 0, no_shadow = true, no_anim = true,
+    decorate = false, border_size = 0, no_shadow = true, no_blur = true, no_anim = true,
     ["hyprbars:no_bar"] = true,
   })
   hl.plugin.load(os.getenv("HOME") .. "/.local/lib/lorenz/lorenz-hyprland.so")

@@ -105,5 +105,7 @@ run `/usr/share/lorenz/scripts/install-kwin.sh`.
 On Hyprland 0.57+, run `./scripts/install-hyprland.sh` from the source tree,
 add the printed window rule and `hl.plugin.load` line to your Lua config, and rebuild after a
 Hyprland update. Check `hyprctl plugin list` to confirm that Lorenz is loaded.
+If the wheel has a rectangular translucent backdrop, include `no_blur = true`
+in its window rule; compositor blur can affect the transparent window area.
 Opening the application menu entry shows a tray companion, not the old batch window.
 The batch manager remains available from its tray menu.
