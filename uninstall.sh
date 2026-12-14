@@ -15,6 +15,9 @@ plugin_dir=$("$qtpaths_tool" --query QT_INSTALL_PLUGINS 2>/dev/null || true)
 if [[ -n $plugin_dir ]] && compgen -G "$plugin_dir/kwin/plugins/lorenz*.so" >/dev/null; then
     ./scripts/uninstall-kwin.sh
 fi
+if [[ -f $HOME/.local/lib/lorenz/lorenz-hyprland.so ]]; then
+    ./scripts/uninstall-hyprland.sh
+fi
 
 rm -f "$HOME/.local/bin/lorenz" "$HOME/.local/bin/lorenz-desktop" \
     "$data/applications/lorenz.desktop" \

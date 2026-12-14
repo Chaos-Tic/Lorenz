@@ -1,0 +1,12 @@
+[repository]
+name = "Lorenz"
+authors = ["Chaos-Tic"]
+
+[lorenz]
+description = "Open the Lorenz file wheel during a Hyprland drag"
+authors = ["Chaos-Tic"]
+output = "build/hyprland/lorenz-hyprland.so"
+build = [
+    "cmake -S integrations/hyprland -B build/hyprland -DCMAKE_BUILD_TYPE=Release",
+    "cmake --build build/hyprland --parallel 2"
+]

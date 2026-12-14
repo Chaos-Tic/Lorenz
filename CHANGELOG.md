@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Hyprland: an experimental plugin opens the wheels during a file drag on
+  Hyprland 0.57 (Wayland). Tap Shift, Ctrl or Alt while dragging local files;
+  the drag is cancelled and the wheel opens at the pointer. Build it against
+  your Hyprland with `./scripts/install-hyprland.sh` (`./install.sh` offers it
+  in a Hyprland session, off by default) and rebuild after each Hyprland
+  update. Checked by hand in a nested Hyprland 0.57.2 session with the Shift
+  wheel only; see `integrations/hyprland/README.md` for what is not checked
+  yet.
+
 ## 1.2.5 — 2026-12-14
 
 - Maintenance release: the libraries Lorenz is built with are updated

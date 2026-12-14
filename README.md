@@ -35,8 +35,8 @@ use is a once-a-day check for a newer release on GitHub, which you can turn off
 in Settings.
 
 The global drag gesture works on **Windows 10 and 11** and on **KDE Plasma 6.8
-(Wayland)**. Every other Linux desktop gets the same wheels from the file manager's
-context menu. The interface speaks English and French, following the system or the
+(Wayland)**. An experimental plugin adds it to **Hyprland 0.57 (Wayland)**. Other
+Linux desktops get the same wheels from the file manager's context menu. The interface speaks English and French, following the system or the
 language picked at setup. Lorenz is an independent project inspired by Tangerine
 for Mac (see [Acknowledgements](#acknowledgements)). **Status: under development**:
 what is verified and what is not yet done are listed in
@@ -149,7 +149,8 @@ dependencies). Nautilus users run `lorenz integrate` once for the GNOME Files
 scripts; `lorenz autostart enable` starts the tray companion at login. The
 AppImage bundles Qt but no engines and adds no file-manager menus. The KDE drag
 gesture is not packaged: it must be built against your exact KWin version
-(`./scripts/install-kwin.sh`).
+(`./scripts/install-kwin.sh`). The Hyprland plugin must likewise be built against
+the installed compositor (`./scripts/install-hyprland.sh`).
 
 ### From source
 
@@ -168,6 +169,7 @@ The installer detects your distribution, builds Lorenz from source, and installs
 | Install conversion engines? | Yes | FFmpeg, ImageMagick, Pandoc, Poppler, qpdf, Ghostscript, libarchive, clipboard tools. Unavailable packages are skipped, not fatal. |
 | Install LibreOffice? | No | Adds Word/ODT → PDF, PowerPoint and spreadsheet routes (large download). |
 | Install the KWin extension? | Yes, on KDE Plasma 6.8 | Builds the drag gesture against your KWin version and loads it without restarting the session (asks for your password). |
+| Install the Hyprland plugin? | No | Experimental, asked in a Hyprland session only (`--hyprland` to accept). Builds the drag gesture against your Hyprland headers and loads it into this session. Add the printed Lua rules for a bare wheel at login. |
 | **Start Lorenz when you log in?** | Yes | Adds the tray companion to your session's autostart. Answer *No* to start it only from the application menu. |
 
 You can change the startup choice and the keys later from the tray icon → **Settings…**,
@@ -250,10 +252,10 @@ autostart.
 
 ```sh
 git pull && ./install.sh     # rebuilds and replaces the installed version
-./uninstall.sh               # removes Lorenz, its menus, autostart and the KWin extension
+./uninstall.sh               # removes Lorenz, its menus, autostart and compositor plugins
 ```
 
-Rebuild after every KWin update: the extension is tied to the compositor version.
+Rebuild after every KWin or Hyprland update: the plugins are tied to the compositor version.
 Uninstalling never touches your files.
 
 ### Where it works
@@ -261,9 +263,10 @@ Uninstalling never touches your files.
 | Desktop | How to open the wheels |
 | --- | --- |
 | KDE Plasma 6.8, Wayland | Drag a file and tap Shift / Ctrl / Alt anywhere |
+| Hyprland 0.57, Wayland (experimental plugin) | Drag a local file and tap Shift / Ctrl / Alt |
 | KDE (other versions), GNOME, Cinnamon | Right-click → **Lorenz** (Dolphin, Nautilus scripts, Nemo) |
 | XFCE (Thunar) | Add a custom action: `lorenz-desktop --wheel convert %F` |
-| Hyprland, Sway, niri | Bind a key to `lorenz pick FILE --menu fuzzel` (or `wofi`, `rofi`) |
+| Hyprland (without the plugin), Sway, niri | Bind a key to `lorenz pick FILE --menu fuzzel` (or `wofi`, `rofi`) |
 | Any | `lorenz` command line, or the batch manager from the tray icon |
 
 ## Install on Windows
@@ -417,6 +420,7 @@ and runs the installer in clean Debian, Ubuntu, Fedora and Arch containers.
 | --- | --- |
 | [Interaction guide](docs/USER_GUIDE.md) | The three wheels, keys, cancellation, settings, batch manager |
 | [KWin integration](integrations/kwin/README.md) | Drag gesture scope, installation, isolated tests, removal |
+| [Hyprland integration](integrations/hyprland/README.md) | Drag gesture scope, installation, what was checked and what was not |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Missing engines, Pandoc, filesystems, startup, desktop integration |
 | [Architecture](docs/ARCHITECTURE.md) | Data flow, source map, registries, process interfaces |
 | [Validation](docs/TESTING.md) | Automated coverage and a manual platform checklist |
