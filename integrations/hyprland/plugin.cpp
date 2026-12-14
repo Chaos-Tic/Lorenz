@@ -8,12 +8,11 @@
 #include <src/desktop/view/window/WindowBackend.hpp>
 #include <src/layout/target/WindowTarget.hpp>
 #include <src/state/MonitorState.hpp>
-#include <linux/input-event-codes.h>
+#include "selection.h"
 #include <algorithm>
 #include <cerrno>
 #include <dlfcn.h>
 #include <fcntl.h>
-#include <fstream>
 #include <spawn.h>
 #include <stdexcept>
 #include <string>
@@ -52,72 +51,9 @@ void clearRead() {
     wheelMode.clear();
 }
 
-// Match the companion's Wheels setting. An unavailable or duplicate key does
-// not start a gesture; a configuration change is read on the next press.
-std::string configuredMode(unsigned code) {
-    std::string key;
-    if (code == KEY_LEFTSHIFT || code == KEY_RIGHTSHIFT) key = "Shift";
-    if (code == KEY_LEFTCTRL || code == KEY_RIGHTCTRL) key = "Control";
-    if (code == KEY_LEFTALT || code == KEY_RIGHTALT) key = "Alt";
-    if (key.empty()) return {};
-    const char* home = getenv("HOME");
-    if (!home) return {};
-    std::ifstream config(std::string(home) + "/.config/lorenz/lorenz.conf");
-    std::string line, section;
-    std::string keys[] = {"Shift", "Control", "Alt"};
-    while (std::getline(config, line)) {
-        if (line == "[Wheels]") { section = "Wheels"; continue; }
-        if (!line.empty() && line[0] == '[') { section.clear(); continue; }
-        if (section != "Wheels") continue;
-        auto eq = line.find('=');
-        if (eq == std::string::npos) continue;
-        auto name = line.substr(0, eq), value = line.substr(eq + 1);
-        if (name == "Convert") keys[0] = value;
-        if (name == "Tools") keys[1] = value;
-        if (name == "Actions") keys[2] = value;
-    }
-    const std::string modes[] = {"convert", "tools", "actions"};
-    for (int i = 0; i < 3; ++i)
-        if (keys[i] == key) return modes[i];
-    return {};
-}
-
-int hexDigit(char c) {
-    if (c >= '0' && c <= '9') return c - '0';
-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-    return -1;
-}
-
-std::vector<std::string> pathsFromUris(const std::string& data) {
-    std::vector<std::string> paths;
-    size_t start = 0;
-    while (start < data.size() && paths.size() < 128) {
-        auto end = data.find('\n', start);
-        if (end == std::string::npos) end = data.size();
-        auto line = data.substr(start, end - start);
-        start = end + 1;
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        if (line.rfind("file://", 0) != 0) continue;
-        line.erase(0, 7);
-        if (line.rfind("localhost/", 0) == 0) line.erase(0, 9);
-        if (line.empty() || line[0] != '/') continue;
-        std::string path;
-        for (size_t i = 0; i < line.size(); ++i) {
-            if (line[i] == '%' && i + 2 < line.size()) {
-                const int hi = hexDigit(line[i+1]), lo = hexDigit(line[i+2]);
-                if (hi >= 0 && lo >= 0) { path += char((hi << 4) | lo); i += 2; continue; }
-            }
-            path += line[i];
-        }
-        if (path.find('\0') == std::string::npos) paths.push_back(std::move(path));
-    }
-    return paths;
-}
-
 void launchWheel(const std::vector<std::string>& paths) {
     if (paths.empty()) return;
-    PROTO::data->abortDndIfPresent();
+    const auto executable = lorenz::desktopExecutable();
     std::vector<std::string> args{"lorenz-desktop", "--wheel", wheelMode, "--"};
     args.insert(args.end(), paths.begin(), paths.end());
     std::vector<char*> argv;
@@ -134,8 +70,11 @@ void launchWheel(const std::vector<std::string>& paths) {
     std::vector<char*> envp;
     for (auto& item : environment) envp.push_back(item.data());
     envp.push_back(nullptr);
-    wheelPending = posix_spawnp(&wheelPid, "lorenz-desktop", nullptr, nullptr, argv.data(), envp.data()) == 0;
-    if (!wheelPending) wheelPid = -1;
+    wheelPending = posix_spawnp(&wheelPid, executable.c_str(), nullptr, nullptr, argv.data(), envp.data()) == 0;
+    // The original drag is cancelled only once the wheel has started, so a
+    // missing companion leaves an ordinary drag and drop.
+    if (wheelPending) PROTO::data->abortDndIfPresent();
+    else wheelPid = -1;
 }
 
 void onWindow(PHLWINDOW window) {
@@ -164,9 +103,9 @@ int onRead(int, uint32_t, void*) {
         const auto count = read(readFd, buffer, sizeof(buffer));
         if (count > 0) {
             payload.append(buffer, count);
-            if (payload.size() > 256 * 1024) { clearRead(); return 0; }
+            if (payload.size() > lorenz::maxPayload) { clearRead(); return 0; }
         } else if (count == 0) {
-            const auto paths = pathsFromUris(payload);
+            const auto paths = lorenz::pathsFromUris(payload);
             launchWheel(paths);
             clearRead();
             return 0;
@@ -181,13 +120,13 @@ void onKey(IKeyboard::SKeyEvent event, Event::SCallbackInfo&) {
     if (event.state != WL_KEYBOARD_KEY_STATE_PRESSED || readFd >= 0 || !PROTO::data->dndActive()) return;
     auto source = dragSource.lock();
     if (!source) return;
-    wheelMode = configuredMode(event.keycode);
+    wheelMode = lorenz::configuredMode(event.keycode);
     if (wheelMode.empty()) return;
     wheelAnchor = g_pInputManager->getMouseCoordsInternal();
     const auto mimes = source->mimes();
     if (std::find(mimes.begin(), mimes.end(), "text/uri-list") == mimes.end()) { wheelMode.clear(); return; }
     int pipeFd[2];
-    if (pipe2(pipeFd, O_CLOEXEC | O_NONBLOCK) != 0) { wheelMode.clear(); return; }
+    if (!lorenz::openSelectionPipe(pipeFd)) { wheelMode.clear(); return; }
     readFd = pipeFd[0];
     readEvent = wl_event_loop_add_fd(g_pCompositor->m_wlEventLoop, readFd, WL_EVENT_READABLE, onRead, nullptr);
     readTimer = wl_event_loop_add_timer(g_pCompositor->m_wlEventLoop, onTimeout, nullptr);
