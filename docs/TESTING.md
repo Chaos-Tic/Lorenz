@@ -18,6 +18,11 @@ Tests skip engines that are absent; read the log to know the real coverage.
 CTest checks the wheel: sector hit testing for 1–8 items, screen-edge placement,
 dismissal and reopening, keyboard stepping, tab targets and mode switching.
 The headless Qt smoke test verifies window construction and shutdown.
+On Linux, CTest also checks the parts of the Hyprland plugin that need no
+compositor (`tests/hyprland_selection.cpp`): where the wheel keys are read
+(`XDG_CONFIG_HOME`, then `~/.config`), the lookup of `lorenz-desktop` in
+`~/.local/bin`, the refusal of a selection above 128 paths, and a URI list larger
+than the pipe capacity arriving whole from a blocking writer.
 
 A desktop integration test selects WebP and clicks the real conversion button:
 
@@ -53,10 +58,30 @@ Alt/Shift switching, a held Ctrl ignored, Escape and center cancellation, and pl
 reload. See the [integration guide](../integrations/kwin/README.md). Set
 `LORENZ_TEST_TRACE=1` to trace each step.
 
+The Hyprland plugin has no isolated end-to-end test yet. CI runs
+`scripts/build-hyprland.sh` in an Arch container: it builds the plugin against the
+packaged Hyprland and fails if the compositor lacks a function the plugin needs,
+including the drag function it hooks. That proves the build and the link, not the
+gesture. Until an isolated test exists, check by hand in a **nested** Hyprland
+session, never in the session you work in, after every change to the plugin:
+
+1. Each wheel: drag a local file, tap Shift, then Ctrl, then Alt in separate drags;
+   the matching wheel opens at the pointer and the drag is cancelled.
+2. Ordinary drag: with the plugin loaded, drag and drop a file without tapping a
+   key; the drop behaves as without the plugin.
+3. Cancellation: open a wheel, dismiss it with Escape or a click outside; no file
+   is created, moved or removed.
+4. Original files: pick a conversion; the source file is unchanged.
+5. A key held before the drag starts opens no wheel.
+
+The [integration guide](../integrations/hyprland/README.md) lists which of these
+have been done and when.
+
 ## Installer
 
 `scripts/test-install-container.sh IMAGE` copies the source tree into a clean
 container, runs `./install.sh --yes --no-office --no-kwin --no-autostart`, then checks
 `doctor`, a conversion, two tools, the Dolphin menu, the Qt smoke test, autostart and
 `./uninstall.sh`. CI runs it on Debian stable, Ubuntu 24.04, Fedora and Arch. It does
-not exercise the interactive questions or the KWin extension; check those by hand.
+not exercise the interactive questions, the KWin extension or the Hyprland plugin;
+check those by hand.

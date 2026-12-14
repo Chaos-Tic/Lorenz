@@ -21,7 +21,7 @@ Without options, the installer asks before each optional step.
       --no-office       Skip LibreOffice
       --kwin            Install the KDE Plasma drag gesture (KWin extension)
       --no-kwin         Skip the KDE Plasma drag gesture
-      --hyprland        Install the Hyprland drag gesture
+      --hyprland        Install the experimental Hyprland drag gesture
       --no-hyprland     Skip the Hyprland drag gesture
       --autostart       Start the Lorenz companion at login
       --no-autostart    Do not start Lorenz at login
@@ -249,12 +249,15 @@ if [[ ${XDG_CURRENT_DESKTOP:-} == *KDE* && $kwin_version == 6.* ]]; then
 elif [[ ${XDG_CURRENT_DESKTOP:-} == *KDE* ]]; then
     warn "The drag gesture needs KWin 6 (found ${kwin_version:-none}). Other features work."
 elif [[ ${XDG_CURRENT_DESKTOP:-} == *Hyprland* ]] && [[ ${XDG_SESSION_TYPE:-} == wayland ]]; then
-    note "Hyprland: drag a file, then tap Shift, Ctrl or Alt."
-    if ask "$hyprland" "Install the Hyprland plugin for the drag gesture?" y; then
+    note "Hyprland: an experimental plugin adds the drag gesture (drag a file, then tap Shift, Ctrl or Alt)."
+    # Off unless asked for: it loads native code into the running compositor.
+    if ask "$hyprland" "Install the experimental Hyprland plugin for the drag gesture?" n; then
         ./scripts/install-hyprland.sh && gesture=true
+    else
+        note "Without it, bind a shortcut to: lorenz pick FILE --menu fuzzel|wofi|rofi"
     fi
 else
-    note "The global drag gesture is available on KDE Plasma and Hyprland Wayland sessions."
+    note "The global drag gesture is available on KDE Plasma (KWin 6, Wayland) and, as an experiment, on Hyprland."
     note "Here, use the file manager context menu (Lorenz → Convert, Tools, Actions),"
     note "or bind a shortcut to: lorenz pick FILE --menu fuzzel|wofi|rofi"
 fi
