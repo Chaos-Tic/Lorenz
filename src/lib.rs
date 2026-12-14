@@ -44,21 +44,18 @@ pub fn executable(name: &str) -> Option<PathBuf> {
                 vec![p.join(name)]
             }
         })
-        .find(|p| {
-            if !p.is_file() {
-                return false;
-            }
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                p.metadata()
-                    .is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
-            }
-            #[cfg(not(unix))]
-            {
-                true
-            }
-        })
+        .find(|p| p.is_file() && has_execute_permission(p))
+}
+/// Unix marks programs with an execute bit; Windows has no such bit.
+#[cfg(unix)]
+fn has_execute_permission(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    path.metadata()
+        .is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
+}
+#[cfg(not(unix))]
+fn has_execute_permission(_path: &Path) -> bool {
+    true
 }
 /// Resolves a registry engine, accepting the names distributions really ship:
 /// ImageMagick 6 provides only `convert`, Windows Ghostscript is `gswin64c`,
