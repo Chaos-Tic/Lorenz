@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.@SCHEMA@.schema.json
+
+PackageIdentifier: ChaosTic.Lorenz
+PackageVersion: @VERSION@
+InstallerLocale: fr-FR
+MinimumOSVersion: 10.0.17763.0
+InstallerType: inno
+Scope: user
+InstallerSwitches:
+  Custom: /TASKS=""
+ProductCode: '{3EA054E1-2E93-4DDD-8519-122020F8DE05}_is1'
+ReleaseDate: @DATE@
+AppsAndFeaturesEntries:
+- ProductCode: '{3EA054E1-2E93-4DDD-8519-122020F8DE05}_is1'
+InstallationMetadata:
+  DefaultInstallLocation: '%LocalAppData%\Programs\Lorenz'
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/Chaos-Tic/Lorenz/releases/download/v@VERSION@/Lorenz-Setup-x64.exe
+  InstallerSha256: @SHA256@
+ManifestType: installer
+ManifestVersion: @SCHEMA@
