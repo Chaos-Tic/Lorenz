@@ -70,9 +70,28 @@ written by `linux/vendor.sh` in CI.
   `Chaos-Tic/apt`): publishes the `.deb` of each release, built on Debian 12
   by the `linux-package` job, signed with the repository's own key; it
   refreshes every hour.
+- winget (`ChaosTic.Lorenz`, in `microsoft/winget-pkgs`): `winget/` holds the
+  three manifests as templates, in the form the winget-pkgs moderators last
+  accepted. For each release, `winget/manifest.py render` fills in the
+  version, the checksum of the published installer, and the date and notes of
+  the version's `CHANGELOG.md` entry, then checks the result: the manifest
+  schemas published by Microsoft, plus the points a moderator or the
+  validation sent back before (latest schema version in the comment and in
+  `ManifestVersion`, links of the same version, no `DisplayVersion` equal to
+  the version, no Visual C++ runtime dependency, a privacy link to a heading
+  that exists). `winget/test-manifest.ps1` then runs `winget validate`,
+  `winget install --manifest` and the uninstall on a Windows runner. Only
+  after both does the release job `winget` run `winget/submit.sh`, which
+  opens the pull request from the fork of the account that owns the secret
+  `WINGET_TOKEN`, as a single commit. Volunteers review it; a merged version
+  reaches `winget upgrade` some hours later. When winget-pkgs moves to a newer
+  manifest schema, `submit.sh` prints a warning: raise `SCHEMA` in
+  `manifest.py`. A change to the installer that winget must know about (scope,
+  switches, install location) is a change to the templates.
 
 A release (`v*` tag) therefore reaches Fedora, Ubuntu and Arch within the
-hour of its build, and Debian within the next hour.
+hour of its build, and Debian within the next hour; winget follows once its
+pull request is reviewed.
 
 ### Official Fedora and Debian archives
 

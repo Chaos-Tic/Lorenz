@@ -372,38 +372,61 @@ jobs:
         run: bash packaging/arch/aur.sh "${TAG#v}"
 
   # winget follows each release once the package is in microsoft/winget-pkgs
-  # (the first version is submitted by hand). Komac updates the manifests of
-  # the previous version with the new installers and opens the pull request
-  # from the Chaos-Tic fork. WINGET_TOKEN is a classic personal access token
-  # with the public_repo scope; without it the job only prints a notice.
-  winget:
-    needs: release
+  # (the first version was submitted by hand). The manifests are written from
+  # the templates of packaging/winget, checked against the schemas and the
+  # points its moderators sent back before, then validated and installed by
+  # winget itself; only then does submit.sh open the pull request from the
+  # Chaos-Tic fork. WINGET_TOKEN is a classic personal access token with the
+  # public_repo scope; without it the job only prints a notice.
+  winget-manifest:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.full != 'false') }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --disable-pip-version-check -r packaging/winget/requirements.txt
+          "$RUNNER_TEMP/venv/bin/python" packaging/winget/manifest.py selftest
+          # What submit.sh would send for the latest release, with a stand-in for gh.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          PYTHON="$RUNNER_TEMP/venv/bin/python" bash packaging/winget/tests/submit.sh "${latest#v}"
+  # winget validates, installs and removes the latest release from its
+  # manifests; on a tag, winget-release does the same with the new release.
+  winget-install:
+    needs: changes
+    if: ${{ !cancelled() && !startsWith(github.ref, 'refs/tags/v') && (needs.changes.result != 'success' || needs.changes.outputs.full != 'false') }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $latest = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name
+          if ($LASTEXITCODE) { throw 'cannot read the latest release' }
+          ./packaging/winget/test-manifest.ps1 $latest.TrimStart('v')
+  winget-release:
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - env:
+          TAG: ${{ github.ref_name }}
+        shell: pwsh
+        run: ./packaging/winget/test-manifest.ps1 $env:TAG.TrimStart('v')
+  winget:
+    needs: [winget-manifest, winget-release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - env:
           GH_TOKEN: ${{ github.token }}
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
           TAG: ${{ github.ref_name }}
-          IDENTIFIER: ChaosTic.Lorenz
-        run: |
-          if [ -z "$WINGET_TOKEN" ]; then
-            echo "::notice::WINGET_TOKEN not configured; skipping winget."
-            exit 0
-          fi
-          path="manifests/c/${IDENTIFIER%%.*}/${IDENTIFIER#*.}"
-          if ! gh api "repos/microsoft/winget-pkgs/contents/$path" --silent 2>/dev/null; then
-            echo "::notice::$IDENTIFIER is not in winget-pkgs yet: submit the first version by hand, later releases follow automatically."
-            exit 0
-          fi
-          version=${TAG#v}
-          curl -fsSL -o komac.tar.gz https://github.com/russellbanks/Komac/releases/download/v2.17.1/komac-2.17.1-x86_64-unknown-linux-gnu.tar.gz
-          echo "e694e79cd451afabf47bead66ed34586fef4814f7b94e4b61a098f419978d5d7  komac.tar.gz" | sha256sum -c -
-          tar -xzf komac.tar.gz komac
-          download="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
-          GITHUB_TOKEN=$WINGET_TOKEN ./komac update "$IDENTIFIER" --version "$version" --submit \
-            --release-notes-url "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" \
-            --urls "$download/Lorenz-Setup-x64.exe"
-
+        run: bash packaging/winget/submit.sh "${TAG#v}"
 
   installer:
     needs: changes

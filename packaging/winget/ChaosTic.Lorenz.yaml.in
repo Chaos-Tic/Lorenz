@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.@SCHEMA@.schema.json
+
+PackageIdentifier: ChaosTic.Lorenz
+PackageVersion: @VERSION@
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: @SCHEMA@
