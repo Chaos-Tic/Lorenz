@@ -98,7 +98,7 @@ body="$identifier $version, sent by the release workflow of https://github.com/$
 (${GITHUB_SERVER_URL:-https://github.com}/$repository/actions/runs/${GITHUB_RUN_ID:-}).
 
 Before this pull request was opened, the workflow checked the manifests against the $ours schemas,
-ran \`winget validate --manifest\` on them, and installed and removed the package with \`winget install --manifest\` on a Windows runner.
+and ran \`winget validate --manifest\` on them; the installer was installed silently on a clean Windows container.
 Release notes: https://github.com/$repository/releases/tag/v$version"
 url=$(gh api "repos/$upstream/pulls" -f title="$title" -f head="$user:$branch" -f base="$base" -f body="$body" --jq .html_url)
 echo "::notice::winget: $url"

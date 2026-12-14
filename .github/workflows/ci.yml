@@ -374,8 +374,8 @@ jobs:
   # winget follows each release once the package is in microsoft/winget-pkgs
   # (the first version was submitted by hand). The manifests are written from
   # the templates of packaging/winget, checked against the schemas and the
-  # points its moderators sent back before, then validated and installed by
-  # winget itself; only then does submit.sh open the pull request from the
+  # points its moderators sent back before, then validated by winget
+  # itself; only then does submit.sh open the pull request from the
   # Chaos-Tic fork. WINGET_TOKEN is a classic personal access token with the
   # public_repo scope; without it the job only prints a notice.
   winget-manifest:
@@ -393,9 +393,9 @@ jobs:
           # What submit.sh would send for the latest release, with a stand-in for gh.
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           PYTHON="$RUNNER_TEMP/venv/bin/python" bash packaging/winget/tests/submit.sh "${latest#v}"
-  # winget validates, installs and removes the latest release from its
-  # manifests; on a tag, winget-release does the same with the new release.
-  winget-install:
+  # winget itself validates the manifests of the latest release; on a tag,
+  # winget-release does the same with the new release.
+  winget-validate:
     needs: changes
     if: ${{ !cancelled() && !startsWith(github.ref, 'refs/tags/v') && (needs.changes.result != 'success' || needs.changes.outputs.full != 'false') }}
     runs-on: windows-latest

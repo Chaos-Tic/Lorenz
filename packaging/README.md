@@ -79,8 +79,8 @@ written by `linux/vendor.sh` in CI.
   validation sent back before (latest schema version in the comment and in
   `ManifestVersion`, links of the same version, no `DisplayVersion` equal to
   the version, no Visual C++ runtime dependency, a privacy link to a heading
-  that exists). `winget/test-manifest.ps1` then runs `winget validate`,
-  `winget install --manifest` and the uninstall on a Windows runner. Only
+  that exists). `winget/test-manifest.ps1` then runs `winget validate`
+  on a Windows runner. Only
   after both does the release job `winget` run `winget/submit.sh`, which
   opens the pull request from the fork of the account that owns the secret
   `WINGET_TOKEN`, as a single commit. Volunteers review it; a merged version
